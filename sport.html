@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Какой спорт выбрать подростку</title>
+<meta name="claude:search" content="Школьный сайт о видах спорта для подростков. Можно сравнить пользу и риски и пройти короткий тест по выбору спорта.">
+<style>
+:root{box-sizing:border-box;--bg:#f2f7f6;--fg:#10262b;--card:#fff;--line:#c5d8d6;--acc:#08646e;--on:#fff;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1d21;--fg:#e4f1ef;--card:#16292e;--line:#2d474c;--acc:#62cfd4;--on:#06282c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1d21;--fg:#e4f1ef;--card:#16292e;--line:#2d474c;--acc:#62cfd4;--on:#06282c;color-scheme:dark}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 18px 48px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 12px;color:var(--acc)}
+h2{font-size:1.35rem;margin:36px 0 12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0}
+summary{font-weight:600;cursor:pointer}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:.95rem}
+td,th{border:1px solid var(--line);padding:8px;text-align:left}
+button{font:inherit;width:100%;padding:11px;margin:5px 0;border:0;border-radius:8px;background:var(--acc);color:var(--on);cursor:pointer}
+#res{font-weight:600}
+a{color:var(--acc)}
+#step,#q,#a{transition:opacity .25s ease,transform .25s ease}
+.out #step,.out #q,.out #a{opacity:0;transform:translateX(-24px)}
+.in #step,.in #q,.in #a{opacity:0;transform:translateX(24px);transition:none}
+button{transition:transform .15s ease,filter .15s ease}
+button:active,button.picked{transform:scale(.96);filter:brightness(1.2)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
+button:active,button.picked{box-shadow:0 0 18px 4px var(--acc)}
+.snow{position:fixed;top:-24px;z-index:-1;pointer-events:none;color:#7fb2d6;line-height:1;animation:fall linear infinite}
+.piled{position:absolute;z-index:5;pointer-events:none;color:#7fb2d6;line-height:1;text-shadow:0 0 3px #fff;transform:translate(-50%,-60%)}
+@keyframes fall{to{transform:translate(30px,110vh)}}
+@media(prefers-reduced-motion:reduce){.snow,.piled{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Какой спорт тебе подойдёт?</h1>
+<p>Ответь на 10 вопросов.</p>
+<p><strong>Ваши результаты никто не видит, кроме вас.</strong></p>
+<p id="step"></p>
+<h2 id="q" aria-live="polite"></h2>
+<div id="a"></div>
+<p id="count"></p>
+<p>Это примерная подсказка. Перед тренировками посоветуйся с врачом, особенно если есть проблемы со здоровьем.</p>
+<p><strong>Ваши результаты никто не видит, кроме вас.</strong></p>
+</main>
+<script>
+const Q=[
+["Какого ты пола?",[["Женский",""],["Мужской",""]]],
+["Сколько времени в день ты можешь заниматься этим спортом?",[["Около 30 минут","bcodm"],["Около часа","pgvkfnalxwtorjqyi"],["2 часа и больше","fkpgtldhsu"]]],
+["Как тебе нравится заниматься?",[["В команде","fvkh"],["Одному","pbgtxwcnldaosrjmuqyi"]]],
+["Что хочешь развить?",[["Выносливость","bpfldhui"],["Гибкость и осанку","gpasy"],["Реакцию и ловкость","vfxknormq"],["Силу","twjq"],["Мышление","c"]]],
+["Где тебе приятнее тренироваться?",[["В зале","gvktxwanhsrjmqyi"],["В спокойной обстановке","pco"],["На свежем воздухе","bfldnu"]]],
+["Что для тебя важнее?",[["Стать сильнее","twxi"],["Развить командную работу","fvkh"],["Укрепить здоровье","pbgldanmu"],["Тренировать ум","co"],["Уметь постоять за себя","xwrjqyi"],["Улучшить гибкость","gasy"]]],
+["Сколько раз в неделю готов заниматься?",[["1–2 раза","codpvm"],["3–4 раза","fvkgnaltxwbphsrjuqyi"],["Почти каждый день","bgp"]]],
+["Нужно, чтобы инвентарь был недорогим?",[["Да","bcfvkwrjmqi"],["Нет","pgtxnoldahsuqi"]]],
+["Как относишься к контакту с соперником?",[["Нормально","fkxwhrjqyi"],["Лучше без него","pbgtvcnoldasmu"]]],
+["Боишься ли ты травм?",[["Да, хочу побезопаснее","pcoam"],["Немного","bgldnvsruy"],["Нет","fkxwthjqi"]]]];
+const S={p:["Плавание","Тренирует всё тело и дыхание, мало нагружает суставы.","боль в плечах, раздражение от хлора."],
+b:["Бег","Укрепляет сердце и ноги, развивает выносливость.","перегрузка коленей и стоп."],
+g:["Гимнастика","Развивает гибкость, координацию и осанку.","растяжения и травмы при падениях."],
+f:["Футбол","Развивает выносливость, ловкость и умение играть в команде.","травмы коленей и голеностопа."],
+v:["Волейбол","Развивает реакцию, прыгучесть и командную работу.","травмы пальцев, плеч и коленей."]};
+Object.assign(S,{t:["Тяжёлая атлетика","Развивает силу, укрепляет мышцы и кости при правильной технике.","травмы спины, плеч и коленей. Нужен тренер."],
+x:["Бокс","Развивает выносливость, реакцию и координацию.","удары в голову, сотрясения, травмы кистей."],
+k:["Баскетбол","Развивает выносливость, прыгучесть и командную работу.","травмы голеностопа, коленей и пальцев."],
+c:["Шахматы","Тренируют внимание, память и логику.","долгое сидение, поэтому нужна ещё и физическая активность."],
+w:["Борьба","Развивает силу, гибкость и координацию.","растяжения, вывихи, травмы суставов."]});
+Object.assign(S,{n:["Большой теннис","Развивает реакцию, ловкость и выносливость.","травмы локтя, плеча и голеностопа."],
+o:["Настольный теннис","Тренирует реакцию, внимание и координацию.","перенапряжение кисти и плеча."],
+l:["Лыжи","Укрепляют сердце, лёгкие и мышцы всего тела.","падения, переохлаждение."],
+d:["Велоспорт","Развивает выносливость и мышцы ног.","падения и ушибы, нужен шлем."],
+a:["Спортивные танцы","Развивают гибкость, осанку и чувство ритма.","растяжения, нагрузка на стопы и колени."]});
+Object.assign(S,{h:["Хоккей","Развивает выносливость, силу и командную работу.","ушибы и травмы, нужна защита."],
+s:["Фигурное катание","Развивает гибкость, равновесие и осанку.","падения, нагрузка на колени и стопы."],
+r:["Карате","Развивает реакцию, координацию и дисциплину.","ушибы и растяжения."],
+j:["Дзюдо","Развивает силу и ловкость, учит безопасно падать.","вывихи и травмы суставов."],
+m:["Бадминтон","Развивает реакцию и ловкость, легко начать.","растяжения плеча и голеностопа."],
+u:["Биатлон","Развивает выносливость и меткость: лыжи и стрельба.","падения и переохлаждение."]});
+Object.assign(S,{q:["Самбо","Развивает силу и ловкость, учит самозащите.","вывихи, растяжения и ушибы."]});
+Object.assign(S,{y:["Тхэквондо","Развивает гибкость, координацию и дисциплину.","ушибы и растяжения."],
+i:["Кикбоксинг","Развивает выносливость, силу и реакцию.","удары в голову, сотрясения, травмы кистей и голеней."]});
+const $=id=>document.getElementById(id);
+let ref=null,done=false;
+function mark(){if(ref&&done)ref.set({done:true}).catch(()=>{})}
+if(window.claude&&typeof window.claude.use==='function')Promise.all([claude.use('db'),claude.use('user')]).then(async([db,user])=>{
+if(!db||!user)return;
+const id=await user.id();
+if(id){ref=db.doc('runs/'+id);mark()}
+db.collection('runs').onSnapshot(x=>{$('count').textContent='Тест прошли: '+x.docs.length+' чел.'},()=>{$('count').textContent=''});
+}).catch(()=>{});
+let i,score;
+function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{const m=document.querySelector('main');if(m.dataset.busy)return;m.dataset.busy=1;b.classList.add('picked');setTimeout(()=>{m.classList.add('out');setTimeout(()=>{m.classList.remove('out');m.classList.add('in');fn();void m.offsetWidth;m.classList.remove('in');delete m.dataset.busy},250)},150)};$('a').append(b)}
+function show(){
+$('a').textContent='';
+if(i<Q.length){
+$('step').textContent='Вопрос '+(i+1)+' из '+Q.length;$('q').textContent=Q[i][0];
+(i?Q[i][1].concat([["Без разницы","z"]]):Q[i][1]).forEach(([t,k])=>btn(t,()=>{for(const c of k)score[c]=(score[c]||0)+1;i++;show()}));
+}else{
+done=true;mark();
+if(score.z===Q.length-1){$('step').textContent='Результат';$('q').textContent='Твой спорт — сидеть дома и смотреть телевизор 📺';const p=document.createElement('p');p.textContent='Это шутка. Но двигаться всё равно полезно: начни хотя бы с прогулки.';$('a').append(p);btn('Пройти ещё раз',start);return}
+const max=Math.max(...Object.keys(S).map(k=>score[k]||0));
+const top=Object.keys(S).filter(k=>score[k]===max).sort(()=>Math.random()-0.5).slice(0,2);
+$('step').textContent='Результат';$('q').textContent='Тебе подойдёт: '+top.map(k=>S[k][0].toLowerCase()).join(' или ');
+top.forEach(k=>{const p=document.createElement('p');p.textContent=S[k][0]+'. '+S[k][1]+' Риски: '+S[k][2];$('a').append(p)});
+btn('Пройти ещё раз',start);
+}}
+function start(){i=0;score={};show()}
+for(let n=0;n<120;n++){const f=document.createElement('div');f.className='snow';f.setAttribute('aria-hidden','true');f.textContent='\u2744\uFE0E';const d=9+Math.random()*14,t=6+Math.random()*9;f.style.cssText='left:'+Math.random()*95+'%;font-size:'+d+'px;animation-duration:'+t+'s;animation-delay:-'+Math.random()*t+'s';document.body.append(f)}
+let quiet=0;
+const clearSnow=()=>{quiet=Date.now()+900;document.querySelectorAll('.piled').forEach(e=>e.remove())};
+addEventListener('click',e=>{if(e.target.closest('button'))clearSnow()},true);
+addEventListener('resize',clearSnow);
+setInterval(()=>{
+if(Date.now()<quiet||document.hidden||document.querySelectorAll('.piled').length>=450)return;
+const els=document.querySelectorAll('h1,#q,#step,#a button,#a p,main>p');
+for(let n=0;n<1;n++){const el=els[Math.floor(Math.random()*els.length)];let rects;
+if(el.tagName==='BUTTON')rects=[el.getBoundingClientRect()];else{const g=document.createRange();g.selectNodeContents(el);rects=[...g.getClientRects()]}
+if(!rects.length)continue;const r=rects[Math.floor(Math.random()*rects.length)];
+const f=document.createElement('div');f.className='piled';f.setAttribute('aria-hidden','true');f.textContent='\u2744\uFE0E';
+const base=Math.round(r.top+scrollY+(el.tagName==='BUTTON'?2:r.height*0.22));
+const same=[...document.querySelectorAll('.piled')].filter(p=>Math.abs(p.dataset.b-base)<3);
+let x=r.left+scrollX+6+Math.random()*Math.max(0,r.width-12);
+if(same.length&&Math.random()<0.6)x=Math.min(r.right+scrollX-6,Math.max(r.left+scrollX+6,+same[Math.floor(Math.random()*same.length)].dataset.x+Math.random()*12-6));
+const h=Math.min(same.filter(p=>Math.abs(p.dataset.x-x)<9).length,7);
+f.dataset.b=base;f.dataset.x=x;
+f.style.cssText='left:'+x+'px;top:'+(base-h*4)+'px;font-size:'+(7+Math.random()*6)+'px';
+document.body.append(f)}
+},500);
+const wipe=(x,y)=>document.querySelectorAll('.piled,.snow').forEach(f=>{const r=f.getBoundingClientRect();if(Math.hypot(r.left+r.width/2-x,r.top+r.height/2-y)>45)return;if(f.classList.contains('piled'))f.remove();else{f.style.visibility='hidden';setTimeout(()=>f.style.visibility='',3000)}});
+addEventListener('pointerdown',e=>wipe(e.clientX,e.clientY));
+addEventListener('touchmove',e=>wipe(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+$('a').textContent='';btn('Начать тест',start);
+</script>
+</body>
+</html>
